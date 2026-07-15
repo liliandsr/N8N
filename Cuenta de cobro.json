@@ -1,0 +1,517 @@
+{
+  "name": "Cuenta de cobro",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appoRcOTZNCa2GgPk",
+          "mode": "list",
+          "cachedResultName": "Cuenta de cobro",
+          "cachedResultUrl": "https://airtable.com/appoRcOTZNCa2GgPk"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblxbvdkQsvcz5mug",
+          "mode": "list",
+          "cachedResultName": "Empresas",
+          "cachedResultUrl": "https://airtable.com/appoRcOTZNCa2GgPk/tblxbvdkQsvcz5mug"
+        },
+        "filterByFormula": "={ID_consorcio} = \"{{$json.Consorcio }}\"",
+        "returnAll": false,
+        "limit": 1,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        -592,
+        -640
+      ],
+      "id": "ee66c138-8a72-40b8-95c5-6e8c64fda79e",
+      "name": "Search records associate with Consorcio",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "JvkQVrs88xlknjow",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "base": {
+          "__rl": true,
+          "value": "appoRcOTZNCa2GgPk",
+          "mode": "list",
+          "cachedResultName": "Cuenta de cobro",
+          "cachedResultUrl": "https://airtable.com/appoRcOTZNCa2GgPk"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl4lesZODZsHZLxC",
+          "mode": "list",
+          "cachedResultName": "Nómina",
+          "cachedResultUrl": "https://airtable.com/appoRcOTZNCa2GgPk/tbl4lesZODZsHZLxC"
+        },
+        "id": "={{ $json.Empleado[0] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        -816,
+        -384
+      ],
+      "id": "1dcd1748-f061-4f9f-ab9f-e79e7d101a00",
+      "name": "Get a record for the employee",
+      "executeOnce": false,
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "JvkQVrs88xlknjow",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "base": {
+          "__rl": true,
+          "value": "appoRcOTZNCa2GgPk",
+          "mode": "list",
+          "cachedResultName": "Cuenta de cobro",
+          "cachedResultUrl": "https://airtable.com/appoRcOTZNCa2GgPk"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblDIcNIazPB7wElx",
+          "mode": "list",
+          "cachedResultName": "Proyectos",
+          "cachedResultUrl": "https://airtable.com/appoRcOTZNCa2GgPk/tblDIcNIazPB7wElx"
+        },
+        "id": "={{ $json.Proyecto[0] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        -800,
+        -544
+      ],
+      "id": "9dea6103-440a-4672-b7fe-aaa7a5982683",
+      "name": "Get a record of the project",
+      "executeOnce": true,
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "JvkQVrs88xlknjow",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combineBySql",
+        "numberInputs": 4,
+        "query": "SELECT *\nFROM (\n    SELECT *\n    FROM input1\n    INNER JOIN input2\n        ON input1.ID_consorcio = input2.Consorcio\n) AS t1\nCROSS JOIN (\n    SELECT *\n    FROM input3\n    INNER JOIN input4\n        ON input3.id = input4.Empleado_id\n) AS t2",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -336,
+        -320
+      ],
+      "id": "1f6b3334-d528-4615-9c0b-c389b0e05b55",
+      "name": "Merge Proyecto, Consorcio and Empleados"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  return {\n    json: {\n      ...item.json,\n      'Valor mensual': Number(item.json['Valor por hora']) * 1.75 * Number(item.json['Dedicación'])\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        -80
+      ],
+      "id": "a867d10e-52c8-46c6-a8a4-0d48c9709ae8",
+      "name": "Generate Mensual Value"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nlet filas = items.map(item => {\n  return `\n    <tr>\n      <td>${item.json.Apellidos || \"\"}</td>\n      <td>${item.json.Nombres || \"\"}</td>\n      <td>${item.json[\"Dedicación\"] || \"\"}</td>\n      <td>${item.json[\"Valor por hora\"] || \"\"}</td>\n      <td>${item.json[\"Valor mensual\"] || \"\"}</td>\n      <td>${item.json.Parafiscales || \"\"}</td>\n    </tr>\n  `;\n}).join(\"\");\n\nconst encabezado = items[0].json;\n\nconst html = `\n<html>\n<body>\n  <h2>FACTURA</h2>\n  <p><strong>Nombre:</strong> ${encabezado.Nombre_consorcio}</p>\n  <table border=\"1\">\n    ${filas}\n  </table>\n</body>\n</html>\n`;\n\nreturn [\n  {\n    json: {},\n    binary: {\n      factura: {\n        data: Buffer.from(html, 'utf8').toString('base64'),\n        mimeType: 'text/html',\n        fileName: 'factura.html'\n      }\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        -80
+      ],
+      "id": "b77f2563-afa1-4713-9375-1b1c94872fe5",
+      "name": "Generate Automatic Bill"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Search records associate with Consorcio').first().json['Email_facturación'] }}",
+        "subject": "=Facturación {{ $('Search records associate with Consorcio').first().json.Nombre_consorcio }}",
+        "emailType": "text",
+        "message": "=Buen día.\n\nMe permito adjuntar la factura del mes {{ $('Search records today of each row').first().json['Mes de Cobro'] }} del año {{ $('Search records today of each row').first().json['Año de Cobro']}}, asociado al proyecto {{ $('Get a record of the project').first().json.Nombre_proyecto }}.\n\nCualquier inquietud quedo atenta.\n\nCordialmente,\n\nLilian",
+        "options": {
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "=factura"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        352,
+        -80
+      ],
+      "id": "b02a72b6-db35-4113-bdeb-c85162d4bd5b",
+      "name": "Send a message",
+      "webhookId": "494fd283-7a83-4577-8b91-1cfed88806db",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BT0UiU8g6c5aYkS0",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let items = $input.all();\n\nlet combinacionesUnicas = [...new Set(\n    items\n        .filter(item =>\n            item.json.Proyecto &&\n            item.json['Mes de Cobro'] &&\n            item.json['Año de Cobro']\n        )\n        .map(item => {\n\n            // 🔹 Normalizamos Proyecto\n            let proyectoRaw = item.json.Proyecto;\n\n            let proyecto = Array.isArray(proyectoRaw)\n                ? proyectoRaw[0]\n                : proyectoRaw;\n\n            proyecto = String(proyecto).trim();\n\n            // 🔹 Normalizamos Mes\n            let mes = String(item.json['Mes de Cobro']).trim();\n\n            // 🔹 Normalizamos Año\n            let anio = String(item.json['Año de Cobro']).trim();\n\n            return `${proyecto}|${mes}|${anio}`;\n        })\n)];\n\nreturn combinacionesUnicas.map(combo => {\n    let [proyecto, mes, anio] = combo.split(\"|\");\n\n    return {\n        json: {\n            proyecto,\n            mes,\n            anio: Number(anio)\n        }\n    };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2064,
+        -272
+      ],
+      "id": "4bc1ff19-03c7-43af-b45a-909724fb71ad",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appoRcOTZNCa2GgPk",
+          "mode": "list",
+          "cachedResultName": "Cuenta de cobro",
+          "cachedResultUrl": "https://airtable.com/appoRcOTZNCa2GgPk"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblVxVbVmOPDUKD8i",
+          "mode": "list",
+          "cachedResultName": "Asignaciones de Proyecto",
+          "cachedResultUrl": "https://airtable.com/appoRcOTZNCa2GgPk/tblVxVbVmOPDUKD8i"
+        },
+        "filterByFormula": "=IS_SAME({Fecha de registro}, TODAY(), 'day')",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        -2256,
+        -272
+      ],
+      "id": "ef8c6a47-5dd8-4d8c-a1e4-fbf754fb65cb",
+      "name": "Search records today",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "JvkQVrs88xlknjow",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appoRcOTZNCa2GgPk",
+          "mode": "list",
+          "cachedResultName": "Cuenta de cobro",
+          "cachedResultUrl": "https://airtable.com/appoRcOTZNCa2GgPk"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblVxVbVmOPDUKD8i",
+          "mode": "list",
+          "cachedResultName": "Asignaciones de Proyecto",
+          "cachedResultUrl": "https://airtable.com/appoRcOTZNCa2GgPk/tblVxVbVmOPDUKD8i"
+        },
+        "filterByFormula": "=AND(IS_SAME({Fecha de registro}, TODAY(), 'day'),{Mes de Cobro} = \"{{$json.mes}}\", {Año de Cobro} = {{ $json.anio }})",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        -1616,
+        -112
+      ],
+      "id": "f87de9bb-14dc-47dc-ac09-8a7d75bb1fff",
+      "name": "Search records today of each row",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "JvkQVrs88xlknjow",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": "="
+        }
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -1840,
+        -272
+      ],
+      "id": "c24c8d14-75f8-4e5d-a252-8069014881e8",
+      "name": "Loop Over Items",
+      "executeOnce": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -2448,
+        -272
+      ],
+      "id": "46e250a4-1254-497c-9c45-c7c0390b9b05",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  return {\n    json: {\n      ...item.json,\n      Proyecto_id: item.json.Proyecto?.[0] || null,\n      Empleado_id: item.json.Empleado?.[0] || null\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1408,
+        -112
+      ],
+      "id": "d663ceb7-90d3-4787-905c-a6ad4ff389ac",
+      "name": "Code for extract row proyecto and empleado"
+    },
+    {
+      "parameters": {
+        "mode": "combineBySql",
+        "query": "SELECT * FROM input1 INNER JOIN input2 ON input1.proyecto = input2.Proyecto_id",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -1152,
+        -240
+      ],
+      "id": "5c4bff5e-e1a7-4f5e-ac25-228e8f2207b4",
+      "name": "Merge by Proyecto"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Search records associate with Consorcio": {
+      "main": [
+        [
+          {
+            "node": "Merge Proyecto, Consorcio and Empleados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a record for the employee": {
+      "main": [
+        [
+          {
+            "node": "Merge Proyecto, Consorcio and Empleados",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Get a record of the project": {
+      "main": [
+        [
+          {
+            "node": "Search records associate with Consorcio",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Proyecto, Consorcio and Empleados",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Proyecto, Consorcio and Empleados": {
+      "main": [
+        [
+          {
+            "node": "Generate Mensual Value",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Mensual Value": {
+      "main": [
+        [
+          {
+            "node": "Generate Automatic Bill",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Automatic Bill": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search records today": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search records today of each row": {
+      "main": [
+        [
+          {
+            "node": "Code for extract row proyecto and empleado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Search records today of each row",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge by Proyecto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Search records today",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code for extract row proyecto and empleado": {
+      "main": [
+        [
+          {
+            "node": "Merge by Proyecto",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge by Proyecto": {
+      "main": [
+        [
+          {
+            "node": "Get a record of the project",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get a record for the employee",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Proyecto, Consorcio and Empleados",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "1d6ed25c-1a04-45af-ac01-252830c3f624",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "98b447ff1c532d60b625d22b5ab20d0178a5ca2a87faca659b5d7b244ea4bc21"
+  },
+  "id": "kFcCPl4bOqxKHnod",
+  "tags": []
+}
